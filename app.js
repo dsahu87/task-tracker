@@ -1952,6 +1952,22 @@ function renderHabitsDashboard() {
 
   const daysOfWeek = ['M', 'T', 'W', 'Th', 'F', 'Sa', 'Su'];
 
+  // Calculate Monday through Sunday dates for the current week
+  const nowObj = new Date();
+  const currentDayIdx = nowObj.getDay() === 0 ? 6 : nowObj.getDay() - 1; // Mon = 0, Sun = 6
+  const mondayDate = new Date(nowObj.getFullYear(), nowObj.getMonth(), nowObj.getDate() - currentDayIdx);
+
+  const weekDaysWithDates = daysOfWeek.map((dayCode, idx) => {
+    const dObj = new Date(mondayDate);
+    dObj.setDate(mondayDate.getDate() + idx);
+    const shortMonth = dObj.toLocaleDateString('en-US', { month: 'short' });
+    const dayNum = dObj.getDate();
+    return {
+      code: dayCode,
+      shortDate: `${shortMonth}-${dayNum}` // e.g., "Dec-1", "Dec-2"
+    };
+  });
+
   const renderSingleHabitCard = (h, isPinnedCard, cardIndex = 0) => {
     const isPinned = pinnedRegistry.includes(h.id);
     const pinIcon = isPinned ? '📌' : '📍';
@@ -1976,11 +1992,13 @@ function renderHabitsDashboard() {
         <!-- LINE 1: Tracker Task Title -->
         <div class="tracker-card-title">${h.name || 'Untitled'}</div>
 
-        <!-- LINE 2: Horizontal 7-Day Weekdays Row -->
+        <!-- LINE 2: Horizontal 7-Day Weekdays Row with Short Date Sub-line -->
         <div class="habit-weekday-grid">
     `;
 
-    daysOfWeek.forEach(d => {
+    weekDaysWithDates.forEach(item => {
+      const d = item.code;
+      const dateSubText = item.shortDate;
       let val = currentWeekHistory[d];
       let isDone = val !== null && val !== undefined && val !== false && val !== '';
       const isToday = (d === todayKey);
@@ -1988,24 +2006,27 @@ function renderHabitsDashboard() {
       if (isDone) dayClasses += " completed";
       if (isToday) dayClasses += " is-today";
 
-      let displayDotContent = d;
-      let tooltipTitle = isToday ? 'TODAY' : d;
+      let topLabel = d;
+      let tooltipTitle = isToday ? `TODAY (${d} / ${dateSubText})` : `${d} / ${dateSubText}`;
 
       if (isDone) {
         if (hType === 'count') {
-          displayDotContent = val;
-          tooltipTitle = `${d}: Count ${val}`;
+          topLabel = val;
+          tooltipTitle = `${d} (${dateSubText}): Count ${val}`;
         } else if (hType === 'log') {
-          displayDotContent = '📝';
-          tooltipTitle = `${d}: ${val}`;
+          topLabel = '📝';
+          tooltipTitle = `${d} (${dateSubText}): ${val}`;
         } else {
-          displayDotContent = '✓';
-          tooltipTitle = `${d}: Done`;
+          topLabel = '✓';
+          tooltipTitle = `${d} (${dateSubText}): Done`;
         }
       }
 
       cardHTML += `
-        <div class="${dayClasses}" title="${tooltipTitle}" onclick="handleHabitDayClick(event, '${h.id}', '${d}', '${hType}')">${displayDotContent}</div>
+        <div class="${dayClasses}" title="${tooltipTitle}" onclick="handleHabitDayClick(event, '${h.id}', '${d}', '${hType}')">
+          <span class="habit-day-top">${topLabel}</span>
+          <span class="habit-day-date">${dateSubText}</span>
+        </div>
       `;
     });
 
