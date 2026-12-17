@@ -3401,10 +3401,23 @@ function createNoteCardDOM(note, allUniqueLabels, cardIndex = 0) {
     }
   }
 
-  const elapsedDays = calculateElapsedDays(note.createdAt);
-  const dayText = elapsedDays === 1 ? '1 day ago' : `${elapsedDays} days ago`;
-  const elapsedBadgeHTML = `<div class="deadline-countdown-badge elapsed-days" title="Created ${dayText}">⌛ ${elapsedDays === 0 ? 'Today' : dayText}</div>`;
+ let overdueDaysBadgeHTML = "";
+  if (note.dueDate) {
+    const parts = note.dueDate.split('-');
+    if (parts.length === 3) {
+      const dTarget = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      dTarget.setHours(0, 0, 0, 0);
+      const dNow = new Date();
+      dNow.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((dTarget.getTime() - dNow.getTime()) / (1000 * 60 * 60 * 24));
 
+      if (diffDays < 0) {
+        const overdueCount = Math.abs(diffDays);
+        const dayWord = overdueCount === 1 ? 'day' : 'days';
+        overdueDaysBadgeHTML = `<div class="deadline-countdown-badge overdue" title="Overdue by ${overdueCount} ${dayWord}">⏳ ${overdueCount} ${dayWord} overdue</div>`;
+      }
+    }
+  }
   const interactiveDateTagHTML = `
     <div style="position:relative; display:inline-flex;">
       <div class="interactive-date-trigger-tag ${dateColorModifiersClass}" onclick="toggleCardDatePopoverDirect(event,'${note.id}')">⏰ ${dateDisplaySummary}</div>
@@ -3420,9 +3433,9 @@ function createNoteCardDOM(note, allUniqueLabels, cardIndex = 0) {
 
   let topMetadataOrderedHTML = "";
   if (deadlineCountdownBadgeHTML) {
-    topMetadataOrderedHTML = `${deadlineCountdownBadgeHTML} ${interactiveDateTagHTML} ${elapsedBadgeHTML}`;
+    topMetadataOrderedHTML = `${deadlineCountdownBadgeHTML} ${interactiveDateTagHTML} ${overdueDaysBadgeHTML}`;
   } else {
-    topMetadataOrderedHTML = `${interactiveDateTagHTML} ${elapsedBadgeHTML}`;
+    topMetadataOrderedHTML = `${interactiveDateTagHTML}`;
   }
 
   let bodyContentHTML = "";
