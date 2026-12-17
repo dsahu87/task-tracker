@@ -2868,7 +2868,9 @@ window.toggleCardCheckboxMenuDirect = function(e, id) {
 
 window.savePopoverDateDirect = async function(e, id) { 
   e.stopPropagation(); 
-  const val = document.getElementById('popover-date-input-' + id).value; 
+  const popover = e.currentTarget ? e.currentTarget.closest('.custom-date-popover-menu') : null;
+  const dateInput = popover ? popover.querySelector('.popover-date-field') : document.getElementById('popover-date-input-' + id);
+  const val = dateInput ? dateInput.value : ""; 
   await updateNoteField(id, { dueDate: val }); 
 };
 
